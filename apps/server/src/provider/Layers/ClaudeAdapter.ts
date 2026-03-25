@@ -522,12 +522,15 @@ const CLAUDE_SETTING_SOURCES = [
 const FIRECRAWL_MCP_SERVER_NAME = "firecrawl";
 const FIRECRAWL_ALLOWED_TOOLS = [`mcp__${FIRECRAWL_MCP_SERVER_NAME}__*`] as const;
 
-function resolveFirecrawlMcpConfig(): {
+function resolveFirecrawlMcpConfig(input: {
+  readonly apiKey: string | null | undefined;
+  readonly mcpUrl: string | null | undefined;
+}): {
   readonly mcpServers: NonNullable<ClaudeQueryOptions["mcpServers"]>;
   readonly allowedTools: NonNullable<ClaudeQueryOptions["allowedTools"]>;
 } | null {
-  const apiKey = process.env.FIRECRAWL_API_KEY?.trim();
-  const mcpUrl = process.env.FIRECRAWL_MCP_URL?.trim();
+  const apiKey = input.apiKey?.trim();
+  const mcpUrl = input.mcpUrl?.trim();
   if (!apiKey && !mcpUrl) {
     return null;
   }
@@ -2791,7 +2794,10 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
           ...(fastMode ? { fastMode: true } : {}),
         };
 
-        const firecrawlMcp = resolveFirecrawlMcpConfig();
+        const firecrawlMcp = resolveFirecrawlMcpConfig({
+          apiKey: serverConfig.firecrawlApiKey,
+          mcpUrl: serverConfig.firecrawlMcpUrl,
+        });
         const queryOptions: ClaudeQueryOptions = {
           ...(input.cwd ? { cwd: input.cwd } : {}),
           ...(modelSelection?.model ? { model: modelSelection.model } : {}),
