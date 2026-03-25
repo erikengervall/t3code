@@ -118,6 +118,14 @@ const CliEnvConfig = Config.all({
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
+  firecrawlApiKey: Config.string("FIRECRAWL_API_KEY").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
+  firecrawlMcpUrl: Config.string("FIRECRAWL_MCP_URL").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
 });
 
 const resolveBooleanFlag = (flag: Option.Option<boolean>, envValue: boolean) =>
@@ -183,6 +191,8 @@ const ServerConfigLive = (input: CliInput) =>
         authToken,
         autoBootstrapProjectFromCwd,
         logWebSocketEvents,
+        firecrawlApiKey: env.firecrawlApiKey,
+        firecrawlMcpUrl: env.firecrawlMcpUrl,
       } satisfies ServerConfigShape;
 
       return config;
