@@ -519,6 +519,49 @@ const CLAUDE_SETTING_SOURCES = [
   "local",
 ] as const satisfies ReadonlyArray<SettingSource>;
 
+const FIRECRAWL_MCP_SERVER_NAME = "firecrawl";
+const FIRECRAWL_ALLOWED_TOOLS = [`mcp__${FIRECRAWL_MCP_SERVER_NAME}__*`] as const;
+
+function resolveFirecrawlMcpConfig(): {
+  readonly mcpServers: NonNullable<ClaudeQueryOptions["mcpServers"]>;
+  readonly allowedTools: NonNullable<ClaudeQueryOptions["allowedTools"]>;
+} | null {
+  const apiKey = process.env.FIRECRAWL_API_KEY?.trim();
+  const mcpUrl = process.env.FIRECRAWL_MCP_URL?.trim();
+  if (!apiKey && !mcpUrl) {
+    return null;
+  }
+
+  if (mcpUrl) {
+    return {
+      mcpServers: {
+        [FIRECRAWL_MCP_SERVER_NAME]: {
+          type: "http",
+          url: mcpUrl,
+        },
+      },
+      allowedTools: [...FIRECRAWL_ALLOWED_TOOLS],
+    };
+  }
+
+  if (!apiKey) {
+    return null;
+  }
+
+  return {
+    mcpServers: {
+      [FIRECRAWL_MCP_SERVER_NAME]: {
+        command: "npx",
+        args: ["-y", "firecrawl-mcp"],
+        env: {
+          FIRECRAWL_API_KEY: apiKey,
+        },
+      },
+    },
+    allowedTools: [...FIRECRAWL_ALLOWED_TOOLS],
+  };
+}
+
 function buildPromptText(input: ProviderSendTurnInput): string {
   const rawEffort =
     input.modelSelection?.provider === "claudeAgent" ? input.modelSelection.options?.effort : null;
@@ -2748,6 +2791,7 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
           ...(fastMode ? { fastMode: true } : {}),
         };
 
+        const firecrawlMcp = resolveFirecrawlMcpConfig();
         const queryOptions: ClaudeQueryOptions = {
           ...(input.cwd ? { cwd: input.cwd } : {}),
           ...(modelSelection?.model ? { model: modelSelection.model } : {}),
@@ -2767,6 +2811,8 @@ function makeClaudeAdapter(options?: ClaudeAdapterLiveOptions) {
           includePartialMessages: true,
           canUseTool,
           env: process.env,
+          ...(firecrawlMcp ? { mcpServers: firecrawlMcp.mcpServers } : {}),
+          ...(firecrawlMcp ? { allowedTools: firecrawlMcp.allowedTools } : {}),
           ...(input.cwd ? { additionalDirectories: [input.cwd] } : {}),
         };
 
